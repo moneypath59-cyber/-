@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محفظتي الرقمية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2E7D32;
+            --secondary-color: #4CAF50;
+            --accent-color: #FF9800;
+            --dark-color: #2C3E50;
+            --light-color: #f8f9fa;
+            --danger-color: #E74C3C;
+            --success-color: #27AE60;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Tahoma', Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0;
+        }
+        
+        /* شاشة التحميل */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+        
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo i {
+            font-size: 50px;
+            color: white;
+            margin-left: 15px;
+        }
+        
+        .logo h1 {
+            color: white;
+            font-size: 32px;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* شاشات التطبيق */
+        .app-screen {
+            display: none;
+            min-height: 100vh;
+            background-color: var(--light-color);
+        }
+        
+        .app-screen.active {
+            display: block;
+        }
+        
+        /* رأس الشاشة */
+        .screen-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .screen-header h2 {
+            font-size: 20px;
+        }
+        
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        /* شاشة الترحيب */
+        .welcome-screen .content {
+            padding: 40px 20px;
+            text-align: center;
+        }
+        
+        .welcome-screen h1 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+        
+        .welcome-screen p {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 16px;
+        }
+        
+        .auth-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .auth-btn {
+            padding: 16px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .login-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .register-btn {
+            background-color: white;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+        
+        .auth-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+        
+        /* شاشات التسجيل/الدخول */
+        .form-container {
+            padding: 30px 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .form-step {
+            display: none;
+        }
+        
+        .form-step.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+        
+        .submit-btn:hover {
+            background-color: #1e5a23;
+        }
+        
+        /* شاشة OTP */
+        .otp-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 30px 0;
+        }
+        
+        .otp-input {
+            width: 50px;
+            height: 60px;
+            text-align: center;
+            font-size: 24px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        
+        .otp-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        
+        .resend-otp {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+        
+        .resend-otp a {
+            color: var(--primary-color);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        
+        /* الصفحة الرئيسية */
+        .home-screen .balance-card {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            margin: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .balance-label {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .balance-amount {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .balance-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 5px;
+            background-color: white;
+            border-radius: var(--border-radius);
+            text-decoration: none;
+            color: var(--dark-color);
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-5px);
+        }
+        
+        .action-btn i {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+        }
+        
+        .action-btn span {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .recent-transactions {
+            background-color: white;
+            margin: 20px;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .section-title h3 {
+            font-size: 18px;
+        }
+        
+        .view-all {
+            color: var(--primary-color);
+            font-size: 14px;
+            text-decoration: none;
+        }
+        
+        .transaction-list {
+            list-style: none;
+        }
+        
+        .transaction-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        
+        .transaction-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 15px;
+            font-size: 18px;
+        }
+        
+        .send-icon {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .receive-icon {
+            background-color: rgba(39, 174, 96, 0.1);
+            color: var(--success-color);
+        }
+        
+        .bill-icon {
+            background-color: rgba(52, 152, 219, 0.1);
+            color: #3498db;
+        }
+        
+        .transaction-details {
+            flex: 1;
+        }
+        
+        .transaction-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .transaction-date {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .transaction-amount {
+            font-weight: 700;
+        }
+        
+        .negative {
+            color: var(--danger-color);
+        }
+        
+        .positive {
+            color: var(--success-color);
+        }
+        
+        /* شاشة الإرسال */
+        .contacts-list {
+            background-color: white;
+            margin: 20px;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            box-shadow: var(--shadow);
+        }
+        
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f5;
+            cursor: pointer;
+        }
+        
+        .contact-item:last-child {
+            border-bottom: none;
+        }
+        
+        .contact-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-left: 15px;
+            color: var(--primary-color);
+        }
+        
+        .contact-info {
+            flex: 1;
+        }
+        
+        .contact-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .contact-phone {
+            font-size: 14px;
+            color: #999;
+        }
+        
+        /* شاشة إدخال المبلغ */
+        .amount-input-container {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .currency-symbol {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 10px;
+        }
+        
+        .amount-input {
+            font-size: 48px;
+            font-weight: 700;
+            width: 100%;
+            text-align: center;
+            border: none;
+            background: none;
+            color: var(--dark-color);
+            margin-bottom: 30px;
+        }
+        
+        .amount-input:focus {
+            outline: none;
+        }
+        
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        
+        .keypad-btn {
+            padding: 20px;
+            border: none;
+            background-color: white;
+            border-radius: var(--border-radius);
+            font-size: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.2s;
+        }
+        
+        .keypad-btn:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .keypad-btn.clear {
+            color: var(--danger-color);
+        }
+        
+        /* شاشة تأكيد الدفع */
+        .confirmation-screen .details-card {
+            background-color: white;
+            margin: 20px;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: #666;
+        }
+        
+        .detail-value {
+            font-weight: 600;
+        }
+        
+        .pin-input-container {
+            text-align: center;
+            padding: 30px 20px;
+        }
+        
+        .pin-input {
+            letter-spacing: 10px;
+            font-size: 32px;
+            text-align: center;
+            padding: 10px;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto 30px;
+            border: none;
+            border-bottom: 2px solid var(--primary-color);
+            background: none;
+            direction: ltr;
+        }
+        
+        .pin-input:focus {
+            outline: none;
+        }
+        
+        /* شاشة النجاح */
+        .success-screen .content {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            background-color: rgba(39, 174, 96, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            color: var(--success-color);
+            font-size: 40px;
+        }
+        
+        .success-title {
+            font-size: 24px;
+            color: var(--success-color);
+            margin-bottom: 15px;
+        }
+        
+        .success-message {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        /* شاشة الفواتير */
+        .bills-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .bill-card {
+            background-color: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .bill-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .bill-icon-large {
+            font-size: 40px;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        /* شاشة السجل */
+        .transactions-screen .filter-tabs {
+            display: flex;
+            background-color: white;
+            padding: 10px 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .filter-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            border: none;
+            background: none;
+            font-weight: 600;
+            color: #999;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .filter-tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+        
+        /* شاشة الإعدادات */
+        .settings-list {
+            background-color: white;
+            margin: 20px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+        
+        .settings-item {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #f5f5f5;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--dark-color);
+        }
+        
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+        
+        .settings-item i {
+            font-size: 20px;
+            color: var(--primary-color);
+            margin-left: 15px;
+            width: 24px;
+            text-align: center;
+        }
+        
+        .settings-item span {
+            flex: 1;
+            font-weight: 600;
+        }
+        
+        .settings-item .arrow {
+            color: #999;
+        }
+        
+        /* شريط التصفح السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #999;
+            font-size: 12px;
+            flex: 1;
+            padding: 8px 0;
+        }
+        
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+        
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        
+        /* التجاوبية */
+        @media (max-width: 480px) {
+            .balance-amount {
+                font-size: 32px;
+            }
+            
+            .quick-actions {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+            }
+            
+            .action-btn {
+                padding: 12px 5px;
+            }
+            
+            .action-btn i {
+                font-size: 20px;
+            }
+            
+            .bills-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                max-width: 500px;
+                margin: 0 auto;
+                box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+                min-height: 100vh;
+                position: relative;
+            }
+            
+            .bottom-nav {
+                max-width: 500px;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+    </style>
+</head>
+<body>
+   <!-- شاشة التحميل -->
+   <div class="loading-screen" id="loadingScreen">
+       <div class="logo">
+           <i class="fas fa-wallet"></i>
+           <h1>محفظتي</h1>
+       </div>
+       <div class="loading-spinner"></div>
+       <p style="color: white;">جاري التحميل...</p>
+   </div>
+   
+   <!-- شاشة الترحيب -->
+   <div class="app-screen welcome-screen active" id="welcomeScreen">
+       <div class="content">
+           <h1>مرحباً بك في محفظتي الرقمية</h1>
+           <p>طريقة آمنة وسهلة لإدارة أموالك وتحويلها ودفع فواتيرك</p>
+           
+           <div class="auth-options">
+               <button class="auth-btn login-btn" id="loginBtn">
+                   <i class="fas fa-sign-in-alt"></i>
+                   تسجيل الدخول
+               </button>
+               <button class="auth-btn register-btn" id="registerBtn">
+                   <i class="fas fa-user-plus"></i>
+                   إنشاء حساب جديد
+               </button>
+           </div>
+       </div>
+   </div>
+   
+   <!-- شاشة تسجيل الدخول -->
+   <div class="app-screen" id="loginScreen">
+       <div class="screen-header">
+           <button class="back-btn" data-back="welcomeScreen">
+               <i class="fas fa-arrow-right"></i>
+           </button>
+           <h2>تسجيل الدخول</h2>
+           <div></div> <!-- عنصر فارغ للمحاذاة -->
+       </div>
+       
+       <div class="form-container">
+           <div class="form-step active" id="loginPhoneStep">
+               <div class="form-group">
+                   <label for="loginPhone">رقم الهاتف</label>
+                   <input type="tel" id="loginPhone" class="form-control" placeholder="مثال: 05XXXXXXXX" maxlength="10">
+               </div>
+               <button class="submit-btn" id="sendLoginOtp">إرسال رمز التحقق</button>
+           </div>
+           
+           <div class="form-step" id="loginOtpStep">
+               <p style="text-align: center; margin-bottom: 20px;">أدخل الرمز المكون من 4 أرقام المرسل إلى هاتفك</p>
+               <div class="otp-inputs">
+                   <input type="text" class="otp-input" maxlength="1" data-index="0">
+                   <input type="text" class="otp-input" maxlength="1" data-index="1">
+                   <input type="text" class="otp-input" maxlength="1" data-index="2">
+                   <input type="text" class="otp-input" maxlength="1" data-index="3">
+               </div>
+               <button class="submit-btn" id="verifyLoginOtp">تأكيد الرمز</button>
+               <div class="resend-otp">
+                   لم تستلم الرمز؟ <a href="#" id="resendLoginOtp">إعادة الإرسال</a>
+               </div>
+           </div>
+       </div>
+   </div>
+   
+   <!-- شاشة التسجيل -->
+   <div class="app-screen" id="registerScreen">
+       <div class="screen-header">
+           <button class="back-btn" data-back="welcomeScreen">
+               <i class="fas fa-arrow-right"></i>
+           </button>
+           <h2>إنشاء حساب جديد</h2>
+           <div></div>
+       </div>
+       
+       <div class="form-container">
+           <div class="form-step active" id="registerStep1">
+               <div class="form-group">
+                   <label for="userName">الاسم الكامل</label>
+                   <input type="text" id="userName" class="form-control" placeholder="أدخل اسمك الكامل">
+               </div>
+               <div class="form-group">
+                   <label for="registerPhone">رقم الهاتف</label>
+                   <input type="tel" id="registerPhone" class="form-control" placeholder="مثال: 05XXXXXXXX" maxlength="10">
+               </div>
+               <button class="submit-btn" id="sendRegisterOtp">متابعة</button>
+           </div>
+           
+           <div class="form-step" id="registerOtpStep">
+               <p style="text-align: center; margin-bottom: 20px;">أدخل الرمز المكون من 4 أرقام المرسل إلى هاتفك</p>
+               <div class="otp-inputs">
+                   <input type="text" class="otp-input" maxlength="1" data-index="0">
+                   <input type="text" class="otp-input" maxlength="1" data-index="1">
+                   <input type="text" class="otp-input" maxlength="1" data-index="2">
+                   <input type="text" class="otp-input" maxlength="1" data-index="3">
+               </div>
+               <button class="submit-btn" id="verifyRegisterOtp">تأكيد الرمز</button>
+               <div class="resend-otp">
+                   لم تستلم الرمز؟ <a href="#" id="resendRegisterOtp">إعادة الإرسال</a>
+               </div>
+           </div>
+           
+           <div class="form-step" id="registerSuccessStep">
+               <div class="success-screen">
+                   <div class="content">
+                       <div class="success-icon">
+                           <i class="fas fa-check"></i>
+                       </div>
+                       <h3 class="success-title">تم إنشاء الحساب بنجاح!</h3>
+                       <p class="success-message">تم إنشاء محفظة رقمية فارغة لحسابك. يمكنك الآن استخدام جميع خدمات التطبيق.</p>
+                       <button class="submit-btn" id="goToHomeFromRegister">الذهاب إلى الصفحة الرئيسية</button>
+                   </div>
+               </div>
+           </div>
+       </div>
+   </div>
+   
+   <!-- الصفحة الرئيسية -->
+   <div class="app-screen" id="homeScreen">
+       <div class="screen-header">
+           <h2>محفظتي الرقمية</h2>
+           <div>
+               <button class="back-btn" id="logoutBtn" style="font-size: 16px;">
+                   <i class="fas fa-sign-out-alt"></i>
+               </button>
+           </div>
+       </div>
+       
+       <div class="balance-card">
+           <div class="balance-label">رصيدك الحالي</div>
+           <div class="balance-amount" id="currentBalance">2,450.50 <span style="font-size: 20px;">ر.س</span></div>
+           <div class="balance-details">
+               <span>آخر تحديث: اليوم 10:30 ص</span>
+               <span><i class="fas fa-eye"></i></span>
+           </div>
+       </div>
+       
+       <div class="quick-actions">
+           <a href="#" class="action-btn" data-screen="sendScreen">
+               <i class="fas fa-paper-plane"></i>
+               <span>إرسال</span>
+           </a>
+           <a href="#" class="action-btn" data-screen="receiveScreen">
+               <i class="fas fa-qrcode"></i>
+               <span>استقبال</span>
+           </a>
+           <a href="#" class="action-btn" data-screen="billsScreen">
+               <i class="fas fa-file-invoice"></i>
+               <span>فواتير</span>
+           </a>
+           <a href="#" class="action-btn" data-screen="transactionsScreen">
+               <i class="fas fa-history"></i>
+               <span>سجل</span>
+           </a>
+       </div>
+       
+       <div class="recent-transactions">
+           <div class="section-title">
+               <h3>آخر العمليات</h3>
+               <a href="#" class="view-all" data-screen="transactionsScreen">عرض الكل</a>
+           </div>
+           
+           <ul class="transaction-list" id="recentTransactions">
+               <!-- سيتم تعبئة هذه القائمة ديناميكياً -->
+           </ul>
+       </div>
+       
+       <!-- شريط التصفح السفلي -->
+       <div class="bottom-nav">
+           <a href="#" class="nav-item active" data-screen="homeScreen">
+               <i class="fas fa-home"></i>
+               <span>الرئيسية</span>
+           </a>
+           <a href="#" class="nav-item" data-screen="transactionsScreen">
+               <i class="fas fa-exchange-alt"></i>
+               <span>المعاملات</span>
+           </a>
+           <a href="#" class="nav-item" data-screen="billsScreen">
+               <i class="fas fa-file-invoice-dollar"></i>
+               <span>الفواتير</span>
+           </a>
+           <a href="#" class="nav-item" data-screen="settingsScreen">
+               <i class="fas fa-cog"></i>
+               <span>الإعدادات</span>
+           </a>
+       </div>
+   </div>
+   
+   <!-- شاشة إرسال الأموال -->
+   <div class="app-screen" id="sendScreen">
+       <div class="screen-header">
+           <button class="back-btn" data-back="homeScreen">
+               <i class="fas fa-arrow-right"></i>
+           </button>
+           <h2>إرسال الأموال</h2>
+           <div></div>
+       </div>
+       
+       <div class="contacts-list">
+           <h3 style="margin-bottom: 15px; color: var(--dark-color);">جهات الاتصال المفضلة</h3>
+           <div class="contact-item" data-contact="1">
+               <div class="contact-avatar">
+                   <i class="fas fa-user"></i>
+               </div>
+               <div class="contact-info">
+                   <div class="contact-name">أحمد محمد</div>
+                   <div class="contact-phone">0551234567</div>
+               </div>
+               <i class="fas fa-arrow-left" style="color: #999;"></i>
+           </div>
+           <div class="contact-item" data-contact="2">
+               <div class="contact-avatar">
+                   <i class="fas fa-user"></i>
+               </div>
+               <div class="contact-info">
+                   <div class="contact-name">سارة عبدالله</div>
+                   <div class="contact-phone">0549876543</div>
+               </div>
+               <i class="fas fa-arrow-left" style="color: #999;"></i>
+           </div>
+           <div class="contact-item" data-contact="3">
+               <div class="contact-avatar">
+                   <i class="fas fa-user"></i>
+               </div>
+               <div class="contact-info">
+                   <div class="contact-name">محمد الخالد</div>
+                   <div class="contact-phone">0501122334</div>
+               </div>
+               <i class="fas faarrow-left" style="color: #999;"></i>
+           </div>
+       </div>
+   </div>
+   
+   <!-- شاشة إدخال المبلغ -->
+   <div class="app-screen" id="amountScreen">
+       <div class="screen-header">
+           <button class="back-btn" data-back="sendScreen">
+               <i class="fas fa-arrow-right"></i>
+           </button>
+           <h2>إدخال المبلغ</h2>
+           <div></div>
+       </div>
+       
+       <div class="amount-input-container">
+           <div class="currency-symbol">ر.س</div>
+           <input type="text" class="amount-input" id="amountInput" value="0" readonly>
+           
+           <div class="keypad">
+               <button class="keypad-btn" data-number="1">1</button>
+               <button class="keypad-btn" data-number="2">2</button>
+               <button class="keypad-btn" data-number="3">3</button>
+               <button class="keypad-btn" data-number="4">4</button>
+               <button class="keypad-btn" data-number="5">5</button>
+               <button class="keypad-btn" data-number="6">6</button>
+               <button class="keypad-btn" data-number="7">7</button>
+               <button class="keypad-btn" data-number="8">8</button>
+               <button class="keypad-btn" data-number="9">9</button>
+               <button class="keypad-btn" data-number=".">.</button>
+               <button class="keypad-btn" data-number="0">0</button>
+               <button class="keypad-btn clear" id="clearAmount"><i class="fas fa-backspace"></i></button>
+           </div>
+           
+           <button class="submit-btn" style="margin-top: 30px;" id="confirmAmount">متابعة</button>
+       </div>
+   </div>
+   
+   <!-- شاشة تأكيد الدفع -->
+   <div class="app-screen" id="confirmationScreen">
+   <div class="screen-header">
+   <button class="back-btn" data-back="amountScreen">
+   <i class="fas fa-arrow-right"></i>
+   </button>
+   <h2>تأكيد العملية</h2>
+   <div></div>
+   </div>
+   
+   <div class="details-card">
+   <div class="detail-row">
+   <span class="detail-label">المستلم</span>
+   <span class="detail-value" id="confirmReceiver">أحمد محمد</span>
+   </div>
+   <div class="detail-row">
+   <span class="detail-label">رقم الهاتف</span>
+   <span class="detail-value" id="confirmPhone">0551234567</span>
+   </div>
+   <div class="detail-row">
+   <span class="detail-label">المبلغ</span>
+   <span class="detail-value" id="confirmAmountValue">150 ر.س</span>
+   </div>
+   <div class="detail-row">
+   <span class="detail-label">الرسوم</span>
+   <span class="detail-value">0 ر.س</span>
+   </div>
+   <div class="detail-row" style="font-weight: 700;">
+   <span class="detail-label">المجموع</span>
+   <span class="detail-value" id="confirmTotal">150 ر.س</span>
+   </div>
+   </div>
+   
+   <div class="pin-input-container">
+   <p style="text-align: center; margin-bottom: 20px;">أدخل رمز PIN المكون من 4 أرقام للمصادقة الثنائية</p>
+   <input type="password" class="pin-input" id="pinInput" maxlength="4" pattern="[0-9]{4}">
+   <button class="submit-btn" id="confirmPayment">تأكيد الدفع</button>
+   </div>
+   </div>
+   
+   <!-- شاشة نجاح العملية -->
+   <div class="app-screen" id="successScreen">
+   <div class="screen-header">
+   <h2>عملية ناجحة</h2>
+   <div></div>
+   </div>
+   
+   <div class="success-screen">
+   <div class="content">
+   <div class="success-icon">
+   <i class="fas fa-check"></i>
+   </div>
+   <h3 class="success-title">تمت العملية بنجاح!</h3>
+   <p class="success-message" id="successMessage">تم تحويل 150 ر.س إلى أحمد محمد بنجاح</p>
+   <div class="detail-row" style="max-width: 300px; margin: 0 auto 20px;">
+   <span class="detail-label">رقم العملية</span>
+   <span class="detail-value">TX-784512</span>
+   </div>
+   <button class="submit-btn" id="goToHomeFromSuccess">العودة إلى الرئيسية</button>
+   <button class="submit-btn" style="background-color: #f0f0f0; color: var(--dark-color); margin-top: 10px;" id="viewReceipt">عرض الإيصال</button>
+   </div>
+   </div>
+   </div>
+   
+   <!-- شاشة استقبال الأموال -->
+   <div class="app-screen" id="receiveScreen">
+   <div class="screen-header">
+   <button class="back-btn" data-back="homeScreen">
+   <i class="fas fa-arrow-right"></i>
+   </button>
+   <h2>استقبال الأموال</h2>
+   <div></div>
+   </div>
+   
+   <div class="success-screen">
+   <div class="content">
+   <div class="success-icon" style="background-color: rgba(52, 152, 219, 0.1); color: #3498db;">
+   <i class="fas fa-qrcode"></i>
+   </div>
+   <h3 class="success-title">مسح QR للدفع</h3>
+   <p class="success-message">اطلب من الشخص المسح للدفع لك</p>
+   
+   <div style="background-color: white; padding: 20px; border-radius: 12px; margin: 30px auto; max-width: 250px; box-shadow: var(--shadow);">
+   <!-- رمز QR وهمي -->
+   <div style="width: 200px; height: 200px; background-color: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+   <div style="text-align: center;">
+   <i class="fas fa-qrcode" style="font-size: 80px; color: #666;"></i>
+   <p style="margin-top: 10px; font-size: 12px;">QR Code</p>
+   </div>
+   </div>
+   </div>
+   
+   <div style="text-align: center; margin-top: 20px;">
+   <p>أو شارك رابط الدفع</p>
+   <button class="submit-btn" style="background-color: #f0f0f0; color: var(--dark-color); margin-top: 10px;">
+   <i class="fas fa-share-alt"></i> مشاركة الرابط
+   </button>
+   </div>
+   </div>
+   </div>
+   </div>
+   
+   <!-- شاشة الفواتير -->
+   <div class="app-screen" id="billsScreen">
+   <div class="screen-header">
+   <button class="back-btn" data-back="homeScreen">
+   <i class="fas fa-arrow-right"></i>
+   </button>
+   <h2>دفع الفواتير</h2>
+   <div></div>
+   </div>
+   
+   <div class="bills-grid">
+   <div class="bill-card" data-bill="electricity">
+   <i class="fas fa-bolt bill-icon-large"></i>
+   <h3>كهرباء</h3>
+   </div>
+   <div class="bill-card" data-bill="water">
+   <i class="fas fa-tint bill-icon-large"></i>
+   <h3>ماء</h3>
+   </div>
+   <div class="bill-card" data-bill="internet">
+   <i class="fas fa-wifi bill-icon-large"></i>
+   <h3>إنترنت</h3>
+   </div>
+   <div class="bill-card" data-bill="phone">
+   <i class="fas fa-phone bill-icon-large"></i>
+   <h3>هاتف</h3>
+   </div>
+   <div class="bill-card" data-bill="other">
+   <i class="fas fa-file-invoice bill-icon-large"></i>
+   <h3>فواتير أخرى</h3>
+   </div>
+   <div class="bill-card" data-bill="scan">
+   <i class="fas fa-qrcode bill-icon-large"></i>
+   <h3>مسح فاتورة</h3>
+   </div>
+   </div>
+   </div>
+   
+   <!-- شاشة سجل المعاملات -->
+   <div class="app-screen" id="transactionsScreen">
+   <div class="screen-header">
+   <button class="back-btn" data-back="homeScreen">
+   <i class="fas fa-arrow-right"></i>
+   </button>
+   <h2>سجل المعاملات</h2>
+   <div></div>
+   </div>
+   
+   <div class="filter-tabs">
+   <button class="filter-tab active" data-filter="all">الكل</button>
+   <button class="filter-tab" data-filter="send">مرسلة</button>
+   <button class="filter-tab" data-filter="receive">مستلمة</button>
+   <button class="filter-tab" data-filter="bills">فواتير</button>
+   </div>
+   
+   <div class="recent-transactions" style="margin: 20px; box-shadow: var(--shadow);">
+   <ul class="transaction-list" id="allTransactions">
+   <!-- سيتم تعبئة هذه القائمة ديناميكياً -->
+   </ul>
+   </div>
+   </div>
+   
+   <!-- شاشة الإعدادات -->
+   <div class="app-screen" id="settingsScreen">
+   <div class="screen-header">
+   <button class="back-btn" data-back="homeScreen">
+   <i class="fas fa-arrow-right"></i>
+   </button>
+   <h2>الإعدادات</h2>
+   <div></div>
+   </div>
+   
+   <div class="settings-list">
+   <a href="#" class="settings-item">
+   <i class="fas fa-user-circle"></i>
+   <span>إدارة الحساب</span>
+   <i class="fas fa-arrow-left arrow"></i>
+   </a>
+   <a href="#" class="settings-item">
+   <i class="fas fa-shield-alt"></i>
+   <span>إعدادات الأمان</span>
+   <i class="fas fa-arrow-left arrow"></i>
+   </a>
+   <a href="#" class="settings-item">
+   <i class="fas fa-wallet"></i>
+   <span>إدارة المحفظة</span>
+   <i class="fas fa-arrow-left arrow"></i>
+   </a>
+   <a href="#" class="settings-item">
+   <i class="fas fa-headset"></i>
+   <span>الدعم والشكاوى</span>
+   <i class="fas fa-arrow-left arrow"></i>
+   </a>
+   <a href="#" class="settings-item">
+   <i class="fas fa-moon"></i>
+   <span>المظهر الليلي</span>
+   <div style="display: flex; align-items: center;">
+   <label class="switch" style="margin-left: 10px;">
+   <input type="checkbox" id="darkModeToggle">
+   <span class="slider"></span>
+   </label>
+   </div>
+   </a>
+   <a href="#" class="settings-item" id="logoutSettingsBtn">
+   <i class="fas fa-sign-out-alt"></i>
+   <span>تسجيل الخروج</span>
+   <i class="fas fa-arrow-left arrow"></i>
+   </a>
+   </div>
+   </div>
+   
+   <script>
+   // بيانات التطبيق
+   let currentUser = null;
+   let currentBalance = 2450.50;
+   let selectedContact = null;
+   let selectedAmount = 0;
+   
+   // بيانات المعاملات
+   const transactions = [
+   { id: 1, type: 'send', name: 'أحمد محمد', amount: 150, date: 'اليوم 09:45', phone: '0551234567' },
+   { id: 2, type: 'receive', name: 'سارة عبدالله', amount: 200, date: 'أمس 14:30', phone: '0549876543' },
+   { id: 3, type: 'bill', name: 'فاتورة الكهرباء', amount: 85.50, date: 'أمس 10:15', phone: '' },
+   { id: 4, type: 'send', name: 'محمد الخالد', amount: 300, date: '25/10/2023 16:20', phone: '0501122334' },
+   { id: 5, type: 'receive', name: 'عبدالعزيز سالم', amount: 500, date: '24/10/2023 11:05', phone: '0534455667' }
+   ];
+   
+   // تهيئة التطبيق
+   document.addEventListener('DOMContentLoaded', function() {
+   // إخفاء شاشة التحميل بعد 2 ثانية
+   setTimeout(() => {
+   document.getElementById('loadingScreen').classList.add('hidden');
+   setTimeout(() => {
+   document.getElementById('loadingScreen').style.display = 'none';
+   }, 500);
+   }, 2000);
+   
+   // تعبئة المعاملات الأخيرة
+   renderRecentTransactions();
+   
+   // تعبئة جميع المعاملات
+   renderAllTransactions();
+   
+   // إعداد مستمعي الأحداث
+   setupEventListeners();
+   });
+   
+   // تعبئة المعاملات الأخيرة
+   function renderRecentTransactions() {
+   const container = document.getElementById('recentTransactions');
+   container.innerHTML = '';
+   
+   // عرض أول 3 معاملات فقط
+   const recent = transactions.slice(0, 3);
+   
+   recent.forEach(transaction => {
+   const li = document.createElement('li');
+   li.className = 'transaction-item';
+   
+   let iconClass = '';
+   let iconType = '';
+   
+   if (transaction.type === 'send') {
+   iconClass = 'send-icon';
+   iconType = 'fas fa-paper-plane';
+   } else if (transaction.type === 'receive') {
+   iconClass = 'receive-icon';
+   iconType = 'fas fa-download';
+   } else {
+   iconClass = 'bill-icon';
+   iconType = 'fas fa-file-invoice';
+   }
+   
+   li.innerHTML = `
+   <div class="transaction-icon ${iconClass}">
+   <i class="${iconType}"></i>
+   </div>
+   <div class="transaction-details">
+   <div class="transaction-name">${transaction.name}</div>
+   <div class="transaction-date">${transaction.date}</div>
+   </div>
+   <div class="transaction-amount ${transaction.type === 'send' || transaction.type === 'bill' ? 'negative' : 'positive'}">
+   ${transaction.type === 'send' || transaction.type === 'bill' ? '-' : '+'}${transaction.amount} ر.س
+   </div>
+   `;
+   
+   container.appendChild(li);
+   });
+   }
+   
+   // تعبئة جميع المعاملات
+   function renderAllTransactions(filter = 'all') {
+   const container = document.getElementById('allTransactions');
+   container.innerHTML = '';
+   
+   let filteredTransactions = transactions;
+   
+   if (filter !== 'all') {
+   filteredTransactions = transactions.filter(t => t.type === filter);
+   }
+   
+   filteredTransactions.forEach(transaction => {
+   const li = document.createElement('li');
+   li.className = 'transaction-item';
+   
+   let iconClass = '';
+   let iconType = '';
+   
+   if (transaction.type === 'send') {
+   iconClass = 'send-icon';
+   iconType = 'fas fa-paper-plane';
+   } else if (transaction.type === 'receive') {
+   iconClass = 'receive-icon';
+   iconType = 'fas fa-download';
+   } else {
+   iconClass = 'bill-icon';
+   iconType = 'fas fa-file-invoice';
+   }
+   
+   li.innerHTML = `
+   <div class="transaction-icon ${iconClass}">
+   <i class="${iconType}"></i>
+   </div>
+   <div class="transaction-details">
+   <div class="transaction-name">${transaction.name}</div>
+   <div class="transaction-date">${transaction.date}</div>
+   ${transaction.phone ? `<div class="transaction-date" style="font-size: 11px;">${transaction.phone}</div>` : ''}
+   </div>
+   <div class="transaction-amount ${transaction.type === 'send' || transaction.type === 'bill' ? 'negative' : 'positive'}">
+   ${transaction.type === 'send' || transaction.type === 'bill' ? '-' : '+'}${transaction.amount} ر.س
+   </div>
+   `;
+   
+   container.appendChild(li);
+   });
+   }
+   
+   // إعداد مستمعي الأحداث
+   function setupEventListeners() {
+   // التنقل بين الشاشات
+   document.querySelectorAll('[data-screen]').forEach(element => {
+   element.addEventListener('click', function(e) {
+   e.preventDefault();
+   const screenId = this.getAttribute('data-screen');
+   showScreen(screenId);
+   
+   // تحديث شريط التصفح السفلي
+   document.querySelectorAll('.nav-item').forEach(nav => {
+   nav.classList.remove('active');
+   });
+   
+   if (screenId === 'homeScreen') {
+   document.querySelector('.nav-item[data-screen="homeScreen"]').classList.add('active');
+   }
+   });
+   });
+   
+   // أزرار العودة
+   document.querySelectorAll('.back-btn').forEach(button => {
+   button.addEventListener('click', function() {
+   const targetScreen = this.getAttribute('data-back');
+   showScreen(targetScreen);
+   });
+   });
+   
+   // شاشة الترحيب
+   document.getElementById('loginBtn').addEventListener('click', () => showScreen('loginScreen'));
+   document.getElementById('registerBtn').addEventListener('click', () => showScreen('registerScreen'));
+   
+   // شاشة تسجيل الدخول
+   document.getElementById('sendLoginOtp').addEventListener('click', sendLoginOtp);
+   document.getElementById('verifyLoginOtp').addEventListener('click', verifyLoginOtp);
+   document.getElementById('resendLoginOtp').addEventListener('click', function(e) {
+   e.preventDefault();
+   sendLoginOtp();
+   });
+   
+   // شاشة التسجيل
+   document.getElementById('sendRegisterOtp').addEventListener('click', sendRegisterOtp);
+   document.getElementById('verifyRegisterOtp').addEventListener('click', verifyRegisterOtp);
+   document.getElementById('resendRegisterOtp').addEventListener('click', function(e) {
+   e.preventDefault();
+   sendRegisterOtp();
+   });
+   document.getElementById('goToHomeFromRegister').addEventListener('click', () => {
+   showScreen('homeScreen');
+   });
+   
+   // شاشة إرسال الأموال
+   document.querySelectorAll('.contact-item').forEach(item => {
+   item.addEventListener('click', function() {
+   const contactId = this.getAttribute('data-contact');
+   selectContact(contactId);
+   showScreen('amountScreen');
+   });
+   });
+   
+   // لوحة المفاتيح الرقمية
+   document.querySelectorAll('.keypad-btn[data-number]').forEach(button => {
+   button.addEventListener('click', function() {
+   const number = this.getAttribute('data-number');
+   updateAmountInput(number);
+   });
+   });
+   
+   document.getElementById('clearAmount').addEventListener('click', clearAmountInput);
+   document.getElementById('confirmAmount').addEventListener('click', confirmAmount);
+   
+   // تأكيد الدفع
+   document.getElementById('confirmPayment').addEventListener('click', confirmPayment);
+   
+   // شاشة النجاح
+   document.getElementById('goToHomeFromSuccess').addEventListener('click', () => showScreen('homeScreen'));
+   document.getElementById('viewReceipt').addEventListener('click', function() {
+   alert('سيتم عرض الإيصال في هذه النافذة. في التطبيق الحقيقي، سيكون هناك نافذة منبثقة أو شاشة منفصلة للإيصال.');
+   });
+   
+   // تصفية المعاملات
+   document.querySelectorAll('.filter-tab').forEach(tab => {
+   tab.addEventListener('click', function() {
+   const filter = this.getAttribute('data-filter');
+   
+   document.querySelectorAll('.filter-tab').forEach(t => {
+   t.classList.remove('active');
+   });
+   
+   this.classList.add('active');
+   renderAllTransactions(filter);
+   });
+   });
+   
+   // تسجيل الخروج
+   document.getElementById('logoutBtn').addEventListener('click', logout);
+   document.getElementById('logoutSettingsBtn').addEventListener('click', logout);
+   
+   // OTP input handling
+   setupOtpInputs();
+   
+   // PIN input handling
+   setupPinInput();
+   }
+   
+   // عرض شاشة معينة
+   function showScreen(screenId) {
+   // إخفاء جميع الشاشات
+   document.querySelectorAll('.app-screen').forEach(screen => {
+   screen.classList.remove('active');
+   });
+   
+   // إظهار الشاشة المطلوبة
+   document.getElementById(screenId).classList.add('active');
+   }
+   
+   // إرسال OTP لتسجيل الدخول
+   function sendLoginOtp() {
+   const phone = document.getElementById('loginPhone').value;
+   
+   if (!phone || phone.length !== 10) {
+   alert('الرجاء إدخال رقم هاتف صحيح مكون من 10 أرقام');
+   return;
+   }
+   
+   // الانتقال إلى خطوة OTP
+   document.getElementById('loginPhoneStep').classList.remove('active');
+   document.getElementById('loginOtpStep').classList.add('active');
+   
+   // في التطبيق الحقيقي، هنا سيتم إرسال OTP إلى الهاتف
+   console.log(`إرسال OTP إلى ${phone}`);
+   }
+   
+   // تأكيد OPT لتسجيل الدخول
+   function verifyLoginOtp() {
+   // في التطبيق الحقيقي، هنا سيتم التحقق من OTP
+   // للمثال، سنفترض أن OTP صحيح
+   currentUser = {
+   name: 'محمد أحمد',
+   phone: document.getElementById('loginPhone').value
+   };
+   
+   showScreen('homeScreen');
+   alert(`مرحباً ${currentUser.name}! تم تسجيل الدخول بنجاح.`);
+   }
+   
+   // إرسال OTP للتسجيل
+   function sendRegisterOtp() {
+   const name = document.getElementById('userName').value;
+   const phone = document.getElementById('registerPhone').value;
+   
+   if (!name || name.trim() === '') {
+   alert('الرجاء إدخال الاسم الكامل');
+   return;
+   }
+   
+   if (!phone || phone.length !== 10) {
+   alert('الرجاء إدخال رقم هاتف صحيح مكون من 10 أرقام');
+   return;
+   }
+   
+   // الانتقال إلى خطوة OTP
+   document.getElementById('registerStep1').classList.remove('active');
+   document.getElementById('registerOtpStep').classList.add('active');
+   
+   // في التطبيق الحقيقي، هنا سيتم إرسال OTP إلى الهاتف
+   console.log(`إرسال OTP للتسجيل إلى ${phone}`);
+   }
+   
+   // تأكيد OTP للتسجيل
+   function verifyRegisterOtp() {
+   // في التطبيق الحقيقي، هنا سيتم التحقق من OTP
+   // للمثال، سنفترض أن OTP صحيح
+   currentUser = {
+   name: document.getElementById('userName').value,
+   phone: document.getElementById('registerPhone').value
+   };
+   
+   // الانتقال إلى خطوة النجاح
+   document.getElementById('registerOtpStep').classList.remove('active');
+   document.getElementById('registerSuccessStep').classList.add('active');
+   }
+   
+   // اختيار جهة اتصال
+   function selectContact(contactId) {
+   // في تطبيق حقيقي، سيتم جلب بيانات جهة الاتصال من قاعدة البيانات
+   let contact;
+   
+   switch(contactId) {
+   case '1':
+   contact = { name: 'أحمد محمد', phone: '0551234567' };
+   break;
+   case '2':
+   contact = { name: 'سارة عبدالله', phone: '0549876543' };
+   break;
+   case '3':
+   contact = { name: 'محمد الخالد', phone: '0501122334' };
+   break;
+   default:
+   contact = { name: 'جهة اتصال', phone: '05XXXXXX' };
+   }
+   
+   selectedContact = contact;
+   }
+   
+   // تحديث حقل إدخال المبلغ
+   function updateAmountInput(number) {
+   const input = document.getElementById('amountInput');
+   let currentValue = input.value;
+   
+   if (currentValue === '0' && number !== '.') {
+   currentValue = '';
+   }
+   
+   // التحقق من وجود نقطة عشرية واحدة فقط
+   if (number === '.' && currentValue.includes('.')) {
+   return;
+   }
+   
+   // تحديد الحد الأقصى للأرقام
+   if (currentValue.replace('.', '').length >= 8) {
+   return;
+   }
+   
+   input.value = currentValue + number;
+   selectedAmount = parseFloat(input.value) || 0;
+   }
+   
+   // مسح حقل إدخال المبلغ
+   function clearAmountInput() {
+   document.getElementById('amountInput').value = '0';
+   selectedAmount = 0;
+   }
+   
+   // تأكيد المبلغ والانتقال إلى تأكيد الدفع
+   function confirmAmount() {
+   if (selectedAmount <= 0) {
+   alert('الرجاء إدخال مبلغ صحيح أكبر من الصفر');
+   return;
+   }
+   
+   if (selectedAmount > currentBalance) {
+   alert('رصيدك غير كافي لإتمام هذه العملية');
+   return;
+   }
+   
+   // تحديث شاشة التأكيد بالمعلومات
+   document.getElementById('confirmReceiver').textContent = selectedContact.name;
+   document.getElementById('confirmPhone').textContent = selectedContact.phone;
+   document.getElementById('confirmAmountValue').textContent = selectedAmount.toFixed(2) + ' ر.س';
+   document.getElementById('confirmTotal').textContent = selectedAmount.toFixed(2) + ' ر.س';
+   
+   showScreen('confirmationScreen');
+   }
+   
+   // تأكيد الدفع
+   function confirmPayment() {
+   const pinInput = document.getElementById('pinInput').value;
+   
+   if (pinInput.length !== 4 || !/^\d+$/.test(pinInput)) {
+   alert('الرجاء إدخال رمز PIN صحيح مكون من 4 أرقام');
+   return;
+   }
+   
+   // في التطبيق الحقيقي، هنا سيتم التحقق من PIN
+   // للمثال، سنفترض أن PIN صحيح
+   
+   // تحديث الرصيد
+   currentBalance -= selectedAmount;
+   document.getElementById('currentBalance').textContent = currentBalance.toFixed(2) + ' ر.س';
+   
+   // تحديث رسالة النجاح
+   document.getElementById('successMessage').textContent = 
+   `تم تحويل ${selectedAmount.toFixed(2)} ر.س إلى ${selectedContact.name} بنجاح`;
+   
+   // إضافة معاملة جديدة
+   transactions.unshift({
+   id: transactions.length + 1,
+   type: 'send',
+   name: selectedContact.name,
+   amount: selectedAmount,
+   date: 'الآن',
+   phone: selectedContact.phone
+   });
+   
+   // تحديث القوائم
+   renderRecentTransactions();
+   renderAllTransactions();
+   
+   // إعادة تعيين PIN
+   document.getElementById('pinInput').value = '';
+   
+   // الانتقال إلى شاشة النجاح
+   showScreen('successScreen');
+   }
+   
+   // تسجيل الخروج
+   function logout() {
+   if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+   currentUser = null;
+   showScreen('welcomeScreen');
+   }
+   }
+   
+   // إعداد إدخال OTP
+   function setupOtpInputs() {
+   document.querySelectorAll('.otp-input').forEach(input => {
+   input.addEventListener('input', function() {
+   const index = parseInt(this.getAttribute('data-index'));
+   const value = this.value;
+   
+   if (value && index < 3) {
+   const nextInput = document.querySelector(`.otp-input[data-index="${index + 1}"]`);
+   nextInput.focus();
+   }
+   
+   // التحقق من صحة الإدخال (أرقام فقط)
+   if (value && !/^\d$/.test(value)) {
+   this.value = '';
+   }
+   });
+   
+   input.addEventListener('keydown', function(e) {
+   const index = parseInt(this.getAttribute('data-index'));
+   
+   if (e.key === 'Backspace' && !this.value && index > 0) {
+   const prevInput = document.querySelector(`.otp-input[data-index="${index - 1}"]`);
+   prevInput.focus();
+   }
+   });
+   });
+   }
+   
+   // إعداد إدخال PIN
+   function setupPinInput() {
+   const pinInput = document.getElementById('pinInput');
+   
+   pinInput.addEventListener('input', function() {
+   // التحقق من صحة الإدخال (أرقام فقط)
+   this.value = this.value.replace(/\D/g, '');
+   });
+   }
+   </script>
+   </body>
+   </html>	<
